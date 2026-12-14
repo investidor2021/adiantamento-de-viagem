@@ -257,4 +257,4 @@ def calcular(v: Viagem, p: Parametros) -> Resultado:
 
 def km_com_margem(km_bruto: float, p: Parametros) -> int:
     """Aplica a margem sobre a rota calculada e arredonda para dezena."""
-    return int(round(km_bruto * (1 + p["ACRESCIMO_ROTA"]), -1))
+    return int(round(km_bruto * (1 + p["ACRESCIMO_ROTA"] / 100), -1))

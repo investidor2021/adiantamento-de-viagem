@@ -116,12 +116,24 @@ class TestValidacao(unittest.TestCase):
 
 class TestParametrosEFormato(unittest.TestCase):
     def test_parametros_da_planilha(self):
-        p = Parametros.de_linhas([["Chave", "Valor"], ["UFM", "5,00"], ["PP_ALMOCO", "R$ 35,50"],
+        p = Parametros.de_linhas([["Item", "Valor"], ["=== MOTORISTA ===", ""],
+                                  ["valor da ufm (r$)", "5,00"],  # sem diferenciar caixa
+                                  ["Pequeno Porte - Almoco (R$)", "R$ 35,50"],  # sem acento
+                                  ["Carro próprio - Margem sobre a rota (%)", "10"],
+                                  ["VALOR_KM", "1,00"],  # chave interna ainda aceita
                                   ["DESCONHECIDA", "1"]])
         self.assertEqual(p["UFM"], 5.0)
         self.assertEqual(p["PP_ALMOCO"], 35.5)
         self.assertEqual(p.origem["UFM"], "planilha")
         self.assertEqual(p.origem["GP_CAFE"], "padrão do sistema")
+        self.assertEqual(p["VALOR_KM"], 1.0)
+        self.assertEqual(km_com_margem(250, p), 280)
+
+    def test_planilha_gerada_e_relida(self):
+        p = Parametros({"UFM": 4.75})
+        relido = Parametros.de_linhas(p.linhas_para_planilha())
+        self.assertEqual(relido.valores, p.valores)
+        self.assertTrue(all(o == "planilha" for o in relido.origem.values()))
 
     def test_parse_numero(self):
         self.assertEqual(parse_numero("R$ 1.234,56"), 1234.56)

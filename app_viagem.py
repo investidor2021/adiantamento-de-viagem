@@ -183,9 +183,7 @@ with st.sidebar.expander("🚙 Cadastrar Veículo"):
                 st.error(f"Erro: {ex}")
 
 with st.sidebar.expander("📐 Parâmetros de cálculo"):
-    df_p = pd.DataFrame(
-        [(k, v, params.origem[k]) for k, v in params.valores.items()],
-        columns=["Chave", "Valor", "Origem"])
+    df_p = pd.DataFrame(params.tabela_legivel(), columns=["Item", "Valor", "Origem"])
     st.dataframe(df_p, hide_index=True, width="stretch")
     if tem_aba_param:
         st.caption("Para alterar, edite a aba **Parametros** da planilha (atualiza em até 5 min).")

@@ -1,44 +1,77 @@
 """Parâmetros legais e financeiros do cálculo.
 
 Os valores abaixo são os PADRÕES do sistema. Se a planilha tiver a aba
-"Parametros" (colunas: Chave | Valor | Descrição), os valores de lá
-substituem estes — assim uma mudança de UFM ou de lei não exige mexer no código.
+"Parametros" (colunas: Item | Valor | Explicação), os valores de lá substituem
+estes. Assim, uma mudança de UFM ou de lei não exige mexer no código.
+
+Na planilha, cada linha é reconhecida pelo NOME do item (coluna A), sem
+diferenciar maiúsculas/minúsculas nem acentos. Linhas com nomes desconhecidos
+(títulos de seção, anotações) são ignoradas.
 """
 from __future__ import annotations
 
 import re
+import unicodedata
 
-# chave -> (valor padrão, descrição)
-PADROES: dict[str, tuple[float, str]] = {
-    # --- Lei Municipal 5.262/2026 (motorista designado) ---
-    "UFM": (4.50, "Valor da UFM vigente (R$) - Lei 5.262/2026, art. 14"),
-    "MOT_LIMITE_POP_GRUPO_II": (200000, "Destinos com população ACIMA deste número são Grupo II"),
-    "MOT_G1_CAFE_UFM": (4, "Grupo I - Café da manhã (em UFM)"),
-    "MOT_G1_ALMOCO_UFM": (9, "Grupo I - Almoço (em UFM)"),
-    "MOT_G1_JANTAR_UFM": (9, "Grupo I - Jantar (em UFM)"),
-    "MOT_G1_TETO_UFM": (22, "Grupo I - Teto diário (em UFM)"),
-    "MOT_G2_CAFE_UFM": (5, "Grupo II - Café da manhã (em UFM)"),
-    "MOT_G2_ALMOCO_UFM": (13, "Grupo II - Almoço (em UFM)"),
-    "MOT_G2_JANTAR_UFM": (13, "Grupo II - Jantar (em UFM)"),
-    "MOT_G2_TETO_UFM": (31, "Grupo II - Teto diário (em UFM)"),
-    # --- Lei 4.297/2018 + Portaria 303/2018 (demais servidores) ---
-    "GP_CAFE": (20.0, "Grande Porte - Café (R$ por pessoa)"),
-    "GP_ALMOCO": (55.0, "Grande Porte - Almoço (R$ por pessoa)"),
-    "GP_JANTAR": (55.0, "Grande Porte - Jantar (R$ por pessoa)"),
-    "GP_PERNOITE": (190.0, "Grande Porte - Hospedagem (R$ por pessoa/noite)"),
-    "MP_CAFE": (18.0, "Médio Porte - Café (R$ por pessoa)"),
-    "MP_ALMOCO": (40.0, "Médio Porte - Almoço (R$ por pessoa)"),
-    "MP_JANTAR": (40.0, "Médio Porte - Jantar (R$ por pessoa)"),
-    "MP_PERNOITE": (140.0, "Médio Porte - Hospedagem (R$ por pessoa/noite)"),
-    "PP_CAFE": (15.0, "Pequeno Porte - Café (R$ por pessoa)"),
-    "PP_ALMOCO": (31.0, "Pequeno Porte - Almoço (R$ por pessoa)"),
-    "PP_JANTAR": (31.0, "Pequeno Porte - Jantar (R$ por pessoa)"),
-    "PP_PERNOITE": (100.0, "Pequeno Porte - Hospedagem (R$ por pessoa/noite)"),
-    # --- Outras despesas ---
-    "VALOR_KM": (0.80, "Reembolso por km rodado com carro próprio (R$)"),
-    "ACRESCIMO_ROTA": (0.20, "Margem sobre a rota calculada (0,20 = 20%)"),
-    "INESPERADA_MULT_ALMOCO": (3, "Despesa inesperada = N x almoço do porte"),
-}
+# Seções, na ordem em que aparecem na aba Parametros:
+# chave interna -> (valor padrão, nome na planilha, explicação)
+SECOES: list[tuple[str, dict[str, tuple[float, str, str]]]] = [
+    ("MOTORISTA DESIGNADO - Lei Municipal nº 5.262/2026", {
+        "UFM": (4.50, "Valor da UFM (R$)",
+                "Valor em reais da Unidade Fiscal do Município vigente (art. 14)"),
+        "MOT_LIMITE_POP_GRUPO_II": (200000, "Motorista - População limite do Grupo I",
+                                    "Destino com população ACIMA deste número é Grupo II"),
+        "MOT_G1_CAFE_UFM": (4, "Motorista Grupo I - Café (qtd. de UFM)",
+                            "Destinos até o limite de população"),
+        "MOT_G1_ALMOCO_UFM": (9, "Motorista Grupo I - Almoço (qtd. de UFM)", ""),
+        "MOT_G1_JANTAR_UFM": (9, "Motorista Grupo I - Jantar (qtd. de UFM)", ""),
+        "MOT_G1_TETO_UFM": (22, "Motorista Grupo I - Teto diário (qtd. de UFM)",
+                            "Máximo por dia somando café + almoço + jantar"),
+        "MOT_G2_CAFE_UFM": (5, "Motorista Grupo II - Café (qtd. de UFM)",
+                            "Destinos acima do limite de população"),
+        "MOT_G2_ALMOCO_UFM": (13, "Motorista Grupo II - Almoço (qtd. de UFM)", ""),
+        "MOT_G2_JANTAR_UFM": (13, "Motorista Grupo II - Jantar (qtd. de UFM)", ""),
+        "MOT_G2_TETO_UFM": (31, "Motorista Grupo II - Teto diário (qtd. de UFM)",
+                            "Máximo por dia somando café + almoço + jantar"),
+    }),
+    ("DEMAIS SERVIDORES - Lei nº 4.297/2018 e Portaria 303/2018 (R$ por pessoa)", {
+        "GP_CAFE": (20.0, "Grande Porte - Café (R$)", ""),
+        "GP_ALMOCO": (55.0, "Grande Porte - Almoço (R$)", ""),
+        "GP_JANTAR": (55.0, "Grande Porte - Jantar (R$)", ""),
+        "GP_PERNOITE": (190.0, "Grande Porte - Hospedagem por noite (R$)",
+                        "Também usado na hospedagem do motorista"),
+        "MP_CAFE": (18.0, "Médio Porte - Café (R$)", ""),
+        "MP_ALMOCO": (40.0, "Médio Porte - Almoço (R$)", ""),
+        "MP_JANTAR": (40.0, "Médio Porte - Jantar (R$)", ""),
+        "MP_PERNOITE": (140.0, "Médio Porte - Hospedagem por noite (R$)", ""),
+        "PP_CAFE": (15.0, "Pequeno Porte - Café (R$)", ""),
+        "PP_ALMOCO": (31.0, "Pequeno Porte - Almoço (R$)", ""),
+        "PP_JANTAR": (31.0, "Pequeno Porte - Jantar (R$)", ""),
+        "PP_PERNOITE": (100.0, "Pequeno Porte - Hospedagem por noite (R$)", ""),
+    }),
+    ("OUTRAS DESPESAS", {
+        "VALOR_KM": (0.80, "Carro próprio - Valor por km rodado (R$)", ""),
+        "ACRESCIMO_ROTA": (20, "Carro próprio - Margem sobre a rota (%)",
+                           "Acréscimo sobre a distância calculada pelo mapa. Ex.: 20 = +20%"),
+        "INESPERADA_MULT_ALMOCO": (3, "Despesa inesperada - Quantidade de almoços",
+                                   "Despesa inesperada = este número x valor do almoço do porte"),
+    }),
+]
+
+PADROES: dict[str, tuple[float, str, str]] = {k: v for _, itens in SECOES for k, v in itens.items()}
+
+
+def _normalizar_nome(s: str) -> str:
+    s = unicodedata.normalize("NFKD", str(s))
+    s = "".join(c for c in s if not unicodedata.combining(c))
+    return re.sub(r"\s+", " ", s).strip().upper()
+
+
+# nome legível (ou a chave interna, para compatibilidade) -> chave interna
+_POR_NOME = {}
+for _k, (_v, _nome, _d) in PADROES.items():
+    _POR_NOME[_normalizar_nome(_nome)] = _k
+    _POR_NOME[_k] = _k
 
 
 def parse_numero(valor) -> float | None:
@@ -62,7 +95,7 @@ def parse_numero(valor) -> float | None:
 
 class Parametros:
     def __init__(self, sobrescritos: dict[str, float] | None = None):
-        self.valores = {k: v for k, (v, _) in PADROES.items()}
+        self.valores = {k: v for k, (v, _, _) in PADROES.items()}
         self.origem = {k: "padrão do sistema" for k in PADROES}
         for k, v in (sobrescritos or {}).items():
             if k in self.valores and v is not None:
@@ -74,13 +107,13 @@ class Parametros:
 
     @classmethod
     def de_linhas(cls, linhas: list[list[str]]) -> "Parametros":
-        """Monta a partir das linhas da aba Parametros (Chave, Valor, ...)."""
+        """Monta a partir das linhas da aba Parametros (Item, Valor, ...)."""
         sobrescritos = {}
         for linha in linhas:
             if len(linha) < 2:
                 continue
-            chave = str(linha[0]).strip().upper()
-            if chave in PADROES:
+            chave = _POR_NOME.get(_normalizar_nome(linha[0]))
+            if chave:
                 sobrescritos[chave] = parse_numero(linha[1])
         return cls(sobrescritos)
 
@@ -107,7 +140,14 @@ class Parametros:
         }
 
     def linhas_para_planilha(self) -> list[list]:
-        linhas = [["Chave", "Valor", "Descrição"]]
-        for k, (_, desc) in PADROES.items():
-            linhas.append([k, self.valores[k], desc])
+        linhas = [["Item", "Valor", "Explicação"]]
+        for titulo, itens in SECOES:
+            linhas.append(["", "", ""])
+            linhas.append([f"=== {titulo} ===", "", ""])
+            for k, (_, nome, desc) in itens.items():
+                linhas.append([nome, self.valores[k], desc])
         return linhas
+
+    def tabela_legivel(self) -> list[tuple[str, float, str]]:
+        """(nome legível, valor, origem) para exibir no app."""
+        return [(nome, self.valores[k], self.origem[k]) for k, (_, nome, _) in PADROES.items()]

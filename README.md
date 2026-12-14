@@ -27,7 +27,8 @@ O texto digitalizado da Lei 5.262/2026 está em `docs/lei_5262/`.
 
 Os valores padrão ficam em `core/parametros.py`. Para alterá-los **sem mexer no código**, crie a aba
 **Parametros** na planilha (há um botão na barra lateral do app das Finanças, em "Parâmetros de cálculo")
-e edite a coluna *Valor*. As mudanças valem em até 5 minutos.
+e edite **somente a coluna Valor** (não renomeie a coluna A). As mudanças valem em até 5 minutos.
+Se um item for apagado ou renomeado, o sistema volta a usar o valor padrão dele.
 
 ## Planilha
 
@@ -36,7 +37,7 @@ e edite a coluna *Valor*. As mudanças valem em até 5 minutos.
   colunas antes dessas faixas. Se o layout mudar, aparece um aviso no app.
 - **Banco de Dados**: um pedido por linha. A coluna V guarda o JSON completo usado na reimpressão.
 - **Formulario**: solicitações do app do formulário. A coluna M (status) vira `ATENDIDO - Nº x/ano` ou `RECUSADO`.
-- **Parametros** (opcional): Chave | Valor | Descrição.
+- **Parametros** (opcional): Item | Valor | Explicação. Cada linha é reconhecida pelo nome do item na coluna A.
 
 ## Rodando localmente
 
