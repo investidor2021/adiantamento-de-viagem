@@ -13,3 +13,5 @@ venv.bak/
 credenciais.json
 *-pedido-*.pdf
 *.pdf
+
+.streamlit/secrets.toml
