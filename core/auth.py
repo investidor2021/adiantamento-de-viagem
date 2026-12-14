@@ -4,7 +4,7 @@
     maria = "senha-da-maria"
     joao = "senha-do-joao"
 
-Sem a seção [usuarios] o app funciona sem login, mas exibe um aviso.
+Sem a seção [usuarios] o app funciona sem login (é opcional).
 """
 from __future__ import annotations
 
@@ -23,12 +23,8 @@ def _usuarios() -> dict[str, str]:
 def exigir_login() -> str:
     """Bloqueia o app até o login. Retorna o nome do usuário logado."""
     usuarios = _usuarios()
-    if not usuarios:
-        st.sidebar.warning(
-            "🔓 Login desativado. Configure a seção [usuarios] no secrets.toml "
-            "para proteger este app."
-        )
-        return "SEM LOGIN"
+    if not usuarios:  # login opcional: sem [usuarios] o app fica aberto
+        return ""
 
     usuario = st.session_state.get("usuario_logado")
     if usuario:

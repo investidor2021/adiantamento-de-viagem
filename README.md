@@ -53,7 +53,7 @@ Sem `secrets.toml`, as credenciais do Google são lidas de `credenciais.json`, q
 ### Login
 
 Cadastre os usuários das Finanças na seção `[usuarios]` do `secrets.toml` (`nome = "senha"`).
-Sem essa seção o app funciona **sem login** e mostra um aviso na barra lateral.
+O login é opcional: sem essa seção o app funciona sem senha.
 
 ## Testes
 

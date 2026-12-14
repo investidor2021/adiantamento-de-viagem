@@ -455,7 +455,7 @@ with tab_pend:
                 st.rerun()
             if cc.button("Recusar", key=f"recusar_{sol['linha']}"):
                 try:
-                    sheets.marcar_solicitacao(sol["linha"], f"RECUSADO por {usuario}")
+                    sheets.marcar_solicitacao(sol["linha"], f"RECUSADO por {usuario}" if usuario else "RECUSADO")
                     st.rerun()
                 except Exception as ex:
                     st.error(f"Erro: {ex}")
